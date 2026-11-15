@@ -191,7 +191,7 @@ footer{text-align:center}
 
   <nav class="modes" id="modes" hidden aria-label="القسم">
     <button type="button" data-mode="leave" aria-pressed="true">الغياب والاستئذان</button>
-    <button type="button" data-mode="perf" aria-pressed="false">الأداء الوظيفي</button>
+    <button type="button" data-mode="perf" aria-pressed="false">الأداء الوظيفي <span class="st pending" id="perf-badge" hidden></span></button>
   </nav>
 
   <!-- ========== Teacher sign-in ========== -->
@@ -227,7 +227,7 @@ footer{text-align:center}
         <label>من تاريخ<input type="date" id="f-from"></label>
         <label>إلى تاريخ<input type="date" id="f-to"></label>
         <label>سبب الغياب<select id="f-areason">
-          <option>إجازة مرضية</option><option>إجازة اضطرارية</option><option>غياب بدون عذر</option><option>مرافقة مريض</option>
+          <option>إجازة مرضية</option><option>إجازة اضطرارية</option><option>إجازة تعويضية</option><option>غياب بدون عذر</option><option>مرافقة مريض</option>
           <option>ظرف أسري</option><option>إجازة وفاة</option><option>أخرى</option></select></label>
       </div>
       <div class="grid" id="g-permission" hidden>
@@ -283,7 +283,7 @@ footer{text-align:center}
           <label>الموظفة<select id="ma-t"></select></label>
           <label>التاريخ<input type="date" id="ma-date"></label>
           <label>سبب الغياب<select id="ma-reason">
-            <option>غياب بدون عذر</option><option>إجازة مرضية</option><option>إجازة اضطرارية</option><option>مرافقة مريض</option>
+            <option>غياب بدون عذر</option><option>إجازة مرضية</option><option>إجازة اضطرارية</option><option>إجازة تعويضية</option><option>مرافقة مريض</option>
             <option>ظرف أسري</option><option>إجازة وفاة</option><option>أخرى</option></select></label>
           <label>ملاحظة (اختياري)<input id="ma-notes" maxlength="300"></label>
         </div>
@@ -413,7 +413,7 @@ footer{text-align:center}
   <section id="perf" class="list" style="gap:16px" hidden>
     <nav class="tabs" id="perf-tabs" role="tablist">
       <button role="tab" data-ptab="mine" aria-selected="true">شواهدي</button>
-      <button role="tab" data-ptab="review" aria-selected="false" hidden id="ptab-review">تقييم المعلمات</button>
+      <button role="tab" data-ptab="review" aria-selected="false" hidden id="ptab-review">تقييم المعلمات <span class="st pending" id="ptab-badge" hidden></span></button>
     </nav>
 
     <section id="pp-mine" class="list" style="gap:14px">
@@ -438,6 +438,11 @@ footer{text-align:center}
 
     <section id="pp-review" class="list" style="gap:14px" hidden>
       <div id="pr-list" class="list" style="gap:12px">
+        <div class="sheet" id="pq" hidden>
+          <div class="row" style="justify-content:space-between"><h2>شواهد بانتظار الاعتماد <span class="st pending" id="pq-n"></span></h2></div>
+          <p class="hint">كل ما رفعته المعلمات ولم يُعتمد بعد، الأقدم أولًا. اضغطي اسم الشاهد لفتح الملف أو الرابط، ثم «اعتماد» أو «رفض».</p>
+          <div id="pq-list" class="list" style="gap:10px"></div>
+        </div>
         <div class="row" style="justify-content:space-between"><label style="flex-direction:row;align-items:center;gap:8px">بحث<input id="pr-q" placeholder="اسم المعلمة" style="width:auto"></label><button class="btn ghost sm" type="button" id="pr-refresh">تحديث</button></div>
         <div class="tablebox"><table>
           <thead><tr><th>المعلمة</th><th>التخصص</th><th>الشواهد</th><th>بانتظار الاعتماد</th><th>بنود بشواهد معتمدة</th><th>النصف سنوية</th><th>النهائية</th><th></th></tr></thead>
@@ -521,7 +526,9 @@ const LEVEL = { good: "ضمن المعدل", warn: "تنبيه", high: "مرتف
 // Absence categories for the statistics. Emergency absence needs a manager's approval (max two staff per day).
 const EMERGENCY = "إجازة اضطرارية";
 const absKind = r => r.reason === EMERGENCY ? "emerg" : r.reason === "إجازة مرضية" ? "sick" : r.reason === "غياب بدون عذر" ? "unexc" : "other";
-const needsApproval = r => r.type === "permission" || r.reason === EMERGENCY;
+const COMPENSATORY = "إجازة تعويضية";
+// early leave, emergency leave and compensatory leave wait for the manager's approval
+const needsApproval = r => r.type === "permission" || r.reason === EMERGENCY || r.reason === COMPENSATORY;
 function tally(reqs, t) {
   const prior = t && t.prior_year === yStartY;
   const s = { days: prior ? t.prior_days || 0 : 0, perms: prior ? t.prior_perms || 0 : 0, periods: 0, pend: 0, pendDays: 0, pendPerms: 0,
@@ -697,6 +704,7 @@ function calc() {
     if (b < a) { c.textContent = "تاريخ النهاية قبل تاريخ البداية."; return; }
     const n = workDays(a, b);
     c.textContent = "مدة الغياب: " + n + (n === 1 ? " يوم دوام" : " أيام دوام") + " (بدون الجمعة والسبت)"
+      + ($("f-areason").value === COMPENSATORY ? " — الإجازة التعويضية طلب مسبق يحتاج موافقة المديرة." : "")
       + ($("f-areason").value === EMERGENCY ? " — الإجازة الاضطرارية طلب مسبق يحتاج موافقة المديرة، والحد الأقصى موظفتان في اليوم نفسه للمعلمات، وموظفتان للإداريات." : "");
   } else {
     const d = $("f-pdate").value, n = d ? periodsInDay(d) : 0;
@@ -739,7 +747,7 @@ $("f").addEventListener("submit", async ev => {
     chosen.clear(); renderPeriods();
     $("f-notes").value = "";
     showMsg(msg, type === "permission" ? "تم إرسال طلب الاستئذان إلى الإدارة للاعتماد."
-      : data.status === "pending" ? "تم إرسال طلب الإجازة الاضطرارية إلى المديرة للاعتماد." : "تم تسجيل غيابك.", true);
+      : data.status === "pending" ? "تم إرسال طلب " + ($("f-areason").value === COMPENSATORY ? "الإجازة التعويضية" : "الإجازة الاضطرارية") + " إلى المديرة للاعتماد." : "تم تسجيل غيابك.", true);
     tData = await fetchTeacher(); renderTeacher();
   } catch (e) { showMsg(msg, "تعذّر الإرسال. تأكدي من الإنترنت وحاولي مرة أخرى.", false); }
   finally { $("f-submit").disabled = false; checkEmerg(); }
@@ -835,7 +843,7 @@ async function loadAdmin() {
   priorEntries = (d.prior_entries || []).filter(x => teachers.has(x.teacher_id))
     .map(x => ({ ...x, other: (x.other || 0) + (x.unclass || 0), unclass: 0 })); // days of unknown type count as «أخرى»
   if (d.limits) limits = d.limits;
-  if (isMgr()) { try { (await perf("overview")).teachers.forEach(x => perfRoles.set(x.id, x.perf_role)); } catch (e) {} }
+  if (isMgr()) { try { const ov = (await perf("overview")).teachers; ov.forEach(x => perfRoles.set(x.id, x.perf_role)); setPerfBadge(ov.reduce((n, x) => n + (+x.pending || 0), 0)); } catch (e) {} }
   Object.keys(limits).forEach(k => { const i = $("l-" + k); if (i && document.activeElement !== i) i.value = limits[k]; });
   const by = new Map(); reqs.forEach(x => { if (!by.has(x.teacher_id)) by.set(x.teacher_id, []); by.get(x.teacher_id).push(x); });
   tallies = new Map([...teachers.keys()].map(id => [id, tally(by.get(id) || [], teachers.get(id))]));
@@ -938,7 +946,7 @@ function renderReport() {
   const pnames = pr.partial.map(k => { const [a, b] = k.split("|"); return fmtDate(a) + " – " + fmtDate(b); });
   $("r-note").textContent = (mode === "year"
     ? "العام الدراسي كاملًا يشمل الرصيد السابق المدخل لكل معلمة حسب نوعه."
-    : "التقرير يشمل ما سُجّل في المنصة (الغياب المسجّل، والإجازات الاضطرارية والاستئذان المعتمد) ويشمل الأيام السابقة: كشوف الحضور بتاريخها، وكشف غياب ربيع الأول وربيع الآخر بالشهر.")
+    : "التقرير يشمل ما سُجّل في المنصة (الغياب المسجّل، والإجازات الاضطرارية والتعويضية والاستئذان المعتمد) ويشمل الأيام السابقة: كشوف الحضور بتاريخها، وكشف غياب ربيع الأول وربيع الآخر بالشهر.")
     + (mode !== "year" && pr.out.some(e => e.kind === "month") ? " أيام كشف الغياب غير معروفة النوع في الشهر محسوبة ضمن «أخرى»." : "")
     + (pnames.length ? " لم يُحسب رصيد الفترة " + pnames.join(" و") + " لأنها تقع جزئيًا خارج التقرير؛ اختاري فترة تشملها كاملة." : "");
   const list = [...rows.values()].sort((a, b) => b.days - a.days || b.perms - a.perms || a.t.name.localeCompare(b.t.name, "ar"));
@@ -1569,7 +1577,35 @@ $("pm-note-save").onclick = async () => {
   } catch (e) { showMsg(m, "تعذّر الحفظ.", false); }
 };
 
-async function loadOverview() {
+// Manager: one queue of every evidence item still waiting for approval, across all teachers.
+const itemName = code => { const [e, i] = String(code).split(".").map(Number); return (PERF[e - 1] && PERF[e - 1][1][i - 1]) || ""; };
+function setPerfBadge(n) {
+  ["perf-badge", "ptab-badge"].forEach(id => { const b = $(id); if (!b) return; b.hidden = !n; b.textContent = n + " بانتظار الاعتماد"; });
+}
+async function loadPending() {
+  if (!isMgr()) { $("pq").hidden = true; return; }
+  let list = [];
+  try { list = (await perf("pending_reports")).reports || []; } catch (e) { return; }
+  $("pq").hidden = false; $("pq-n").textContent = list.length; setPerfBadge(list.length);
+  const box = $("pq-list"); box.replaceChildren();
+  if (!list.length) { box.append(el("div", "empty", "لا توجد شواهد بانتظار الاعتماد.")); return; }
+  const by = new Map(); list.forEach(r => { if (!by.has(r.teacher_id)) by.set(r.teacher_id, []); by.get(r.teacher_id).push(r); });
+  by.forEach(rs => {
+    const card = el("div", "rec"); card.style.display = "block";
+    const head = el("div", "row"); head.style.justifyContent = "space-between";
+    const nm = el("div", "nm", rs[0].teacher_name + (rs[0].job_title ? " · " + rs[0].job_title : "")); nm.append(el("span", "hint", "  (" + rs.length + " شاهد)"));
+    const open = el("button", "btn ghost sm", "فتح ملفها"); open.type = "button"; open.onclick = () => openTeacher(rs[0].teacher_id);
+    head.append(nm, open); card.append(head);
+    rs.forEach(r => {
+      const it = el("div", "hint", "البند " + r.item_code + ": " + itemName(r.item_code) + " · رُفع " + fmtDate(String(r.created_at).slice(0, 10)));
+      it.style.marginTop = "10px";
+      card.append(it, evidenceRow(r, { mine: false, onChange: () => { loadPending(); loadOverview(true); } }));
+    });
+    box.append(card);
+  });
+}
+async function loadOverview(skipPending) {
+  if (!skipPending) loadPending();
   try { prOverview = (await perf("overview")).teachers; } catch (e) { showMsg($("notice"), "تعذّر تحميل قائمة المعلمات.", false); return; }
   renderOverview();
 }
