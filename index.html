@@ -468,6 +468,11 @@ footer{text-align:center}
     </section>
 
     <section id="pp-review" class="list" style="gap:14px" hidden>
+      <div class="sheet" id="pn" hidden>
+        <h2>تنبيهات بانتظار الإرسال</h2>
+        <p class="hint">رسالة واحدة لكل معلمة تجمع ما اعتمدتِه أو رفضتِه من شواهدها. أكملي مراجعة شواهدها ثم أرسلي.</p>
+        <div id="pn-list" class="list"></div>
+      </div>
       <div id="pr-list" class="list" style="gap:12px">
         <div class="sheet" id="pq" hidden>
           <div class="row" style="justify-content:space-between"><h2>شواهد بانتظار الاعتماد <span class="st pending" id="pq-n"></span></h2></div>
@@ -663,6 +668,7 @@ function show(view) {
   document.querySelectorAll("[data-mgr]").forEach(e => e.hidden = !isMgr());
 }
 $("logout").onclick = () => {
+  if (session) store.del(noticeKey()); notices = {}; $("pn").hidden = true; $("pn-list").replaceChildren();
   stopPoll(); session = null; myRole = "teacher"; store.del("leave.session"); $("t-pin").value = "";
   // nothing of one person's letters may stay on a shared device for the next to sign in
   acData = null; acOpen.clear(); $("mode-acct").hidden = true; $("ac-mine-list").replaceChildren(); $("ac-list").replaceChildren(); $("ac-form").reset(); acFormKind("general"); $("ac-date").value = todayISO; $("ac-msg").hidden = true; $("ac-prev").hidden = true;
@@ -1272,6 +1278,15 @@ function waLink(phone, name, pin) {
   const a = el("a", "wa", "واتساب"); a.href = "https://wa.me/" + d + "?text=" + encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener";
   return a;
 }
+// A button that opens WhatsApp with a ready message; the manager presses send there.
+function waNotify(phone, name, lines, label) {
+  const d = normPhone(phone); if (d.length < 9) return null;
+  const a = el("a", "wa", label); a.target = "_blank"; a.rel = "noopener";
+  a.href = "https://wa.me/" + d + "?text=" + encodeURIComponent("السلام عليكم أ. " + name + "\n" + lines + "\n" + SITE_URL);
+  return a;
+}
+// The text never says what the notice is: accountability letters are confidential.
+const waLetter = (t, label) => t ? waNotify(t.phone, t.name, "لديكِ إشعار من إدارة المدرسة يتطلب اطلاعك، تجدينه بعد الدخول إلى المنصة:", label) : null;
 const csvDownload = (rows, filename) => {
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
   const blob = new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -1491,6 +1506,37 @@ function scoreMap(scores) { const m = { mid: new Map(), final: new Map() }; (sco
 
 const EV_ST = { pending: ["pending", "تحت المراجعة"], approved: ["approved", "معتمد"], rejected: ["rejected", "مرفوض"] };
 // One piece of evidence: the open chip, its status, the reviewer's note, and approve / reject for reviewers.
+// Decisions on evidence wait here until the manager sends them: one WhatsApp message per teacher, however many
+// items were decided. Kept on this device so a refresh does not lose them, and cleared at sign-out.
+let notices = {};
+const noticeKey = () => "leave.notices." + session.id;
+function loadNotices() { try { notices = JSON.parse(store.get(noticeKey())) || {}; } catch (e) { notices = {}; } renderNotices(); }
+function saveNotices() { store.set(noticeKey(), JSON.stringify(notices)); renderNotices(); }
+function queueNotice(r, status, note) {
+  const tid = r.teacher_id || prTeacherId, q = notices[tid] || (notices[tid] = {});
+  if (status === "pending") delete q[r.id]; else q[r.id] = { title: r.title, status, note: note || "" };
+  if (!Object.keys(q).length) delete notices[tid];
+  saveNotices();
+}
+function renderNotices() {
+  const box = $("pn-list"); box.replaceChildren();
+  Object.entries(notices).forEach(([tid, q]) => {
+    const t = teachers.get(tid); if (!t) return;
+    const items = Object.values(q), ok = items.filter(x => x.status === "approved"), no = items.filter(x => x.status === "rejected");
+    // long lists are cut so the link stays short enough for WhatsApp
+    const names = (xs, f) => xs.slice(0, 8).map(x => "- " + f(x)).join("\n") + (xs.length > 8 ? "\n- و" + (xs.length - 8) + " غيرها" : "");
+    const text = "تمت مراجعة شواهدك في ملف الأداء الوظيفي.\n"
+      + (ok.length ? "شواهد معتمدة (" + ok.length + "):\n" + names(ok, x => x.title.slice(0, 60)) + "\n" : "")
+      + (no.length ? "شواهد مرفوضة (" + no.length + "):\n" + names(no, x => x.title.slice(0, 60) + (x.note ? " — السبب: " + x.note.slice(0, 120) : "")) + "\n" : "") + "التفاصيل في المنصة:";
+    const row = el("div", "row"); row.style.justifyContent = "space-between";
+    row.append(el("span", null, t.name + " — " + [ok.length ? "معتمد: " + ok.length : "", no.length ? "مرفوض: " + no.length : ""].filter(Boolean).join("، ")));
+    const acts = el("div", "row"), done = () => { delete notices[tid]; saveNotices(); };
+    const wa = waNotify(t.phone, t.name, text, "إرسال بالواتساب"); if (wa) { wa.onclick = () => setTimeout(done, 300); acts.append(wa); } else acts.append(el("span", "hint", "لا يوجد جوال"));
+    const skip = el("button", "link", "دون تنبيه"); skip.type = "button"; skip.onclick = done; acts.append(skip);
+    row.append(acts); box.append(row);
+  });
+  $("pn").hidden = !box.children.length;
+}
 function evidenceRow(r, opts) {
   const row = el("div", "evi");
   row.append(evidenceChip(r, opts.mine && r.status !== "approved", opts.onChange));
@@ -1502,7 +1548,7 @@ function evidenceRow(r, opts) {
     ok.type = no.type = "button";
     const set = async (status, note) => {
       row.querySelectorAll("button").forEach(x => x.disabled = true);
-      try { await perf("review_report", { report_id: r.id, status, note: note || "" }); opts.onChange(); }
+      try { await perf("review_report", { report_id: r.id, status, note: note || "" }); queueNotice(r, status, note); opts.onChange(); }
       catch (e) { row.querySelectorAll("button").forEach(x => x.disabled = false); }
     };
     if (r.status !== "approved") { ok.onclick = () => set("approved"); row.append(ok); }
@@ -1891,12 +1937,8 @@ function acCard(r, admin) {
     } else if (r.decision && !r.decision_seen_at) row.append(btn("اطّلعت على القرار", "", b => run(b, "decision_ack")));
   } else {
     if (!r.received_at) {
-      const t = teachers.get(r.teacher_id), d = normPhone(t && t.phone);
-      if (d.length >= 9) { // the message says nothing about the letter itself
-        const a = el("a", "wa", "إشعارها بالواتساب"); a.target = "_blank"; a.rel = "noopener";
-        a.href = "https://wa.me/" + d + "?text=" + encodeURIComponent("السلام عليكم أ. " + r.teacher.name + "\nلديكِ إشعار من إدارة المدرسة يتطلب اطلاعك، تجدينه بعد الدخول إلى المنصة:\n" + SITE_URL);
-        row.append(a);
-      }
+      const wa = waLetter(teachers.get(r.teacher_id), "تنبيهها بالواتساب");
+      if (wa) row.append(wa);
       const note = field("إن سُلّمت ورقيًا أو امتنعت عن الاستلام: اكتبي ما حدث وأسماء الشاهدات", el("input")); note.maxLength = 500;
       row.append(btn("إثبات التسليم", "ghost", b => note.value.trim().length < 3 ? showMsg(msg, "اكتبي كيف سُلّمت.", false) : run(b, "delivered", { note: note.value.trim() })));
     }
@@ -1991,6 +2033,7 @@ $("ac-form").addEventListener("submit", async ev => {
   try {
     const res = await acct("create", { teacher_id: tid, kind: acKind, incident_date: v("ac-date"), details, observation: v("ac-obs"), reply_days: days });
     showMsg(m, "سُجّلت المساءلة رقم " + res.number + " وتظهر الآن في حساب " + teachers.get(tid).name + ".", true);
+    const wa = waLetter(teachers.get(tid), "أرسلي لها تنبيه الواتساب"); if (wa) { wa.style.marginInlineStart = "8px"; m.append(wa); }
     ["ac-t", "ac-period", "ac-dur", "ac-subj", "ac-comm", "ac-topic-o", "ac-ev-o", "ac-obs"].forEach(id => $(id).value = ""); $("ac-prev").hidden = true;
     acFormKind(acKind); acOpen.add(res.id); await loadAcct();
   } catch (e) { showMsg(m, "تعذّر التسجيل. حاولي مرة أخرى.", false); }
@@ -2014,7 +2057,7 @@ async function boot() {
         show("staff");
         document.querySelectorAll("#admin .tabs button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === "day")));
         ["day", "all", "sum", "rep", "staff"].forEach(t => $("p-" + t).hidden = t !== "day");
-        await loadAdmin(); loadAcct();
+        await loadAdmin(); loadAcct(); if (isMgr()) loadNotices();
         // the letters page is not refreshed under someone typing in it
         pollId = setInterval(() => { loadAdmin(); if (appMode !== "acct") loadAcct(); }, 60000);
         return;
