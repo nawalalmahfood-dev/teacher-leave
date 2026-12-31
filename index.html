@@ -161,6 +161,18 @@ details.el[open] > summary{border-bottom:1px solid var(--line)}
 .add-ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;background:var(--sunk);border-radius:8px;padding:12px}
 .grade{font-family:var(--display);font-size:1.6rem;font-variant-numeric:tabular-nums}
 a.wa{display:inline-block;font:600 .85rem var(--body);padding:5px 12px;border-radius:7px;background:var(--ok);color:var(--surface);text-decoration:none;white-space:nowrap}
+.checks{border:1px solid var(--line);border-radius:8px;padding:10px 14px 14px;margin:0;min-width:0}
+.checks legend{font-size:.85rem;font-weight:600;color:var(--muted);padding-inline:6px}
+.checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px 16px;margin-bottom:10px}
+.checkgrid label{flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;font-size:.92rem;color:var(--ink)}
+.checkgrid input{width:auto;margin-top:.35em;flex:none}
+.ac-body{padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.ac-part{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ac-part h4{margin:0;font-size:.85rem;color:var(--muted);font-weight:600}
+.ac-part p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.ac-letter{background:var(--sunk);border-radius:8px;padding:12px 14px}
+.ac-act{display:flex;flex-direction:column;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+#ac-print{display:none}
 footer{text-align:center}
 .print-only{display:none}
 @media print{
@@ -172,6 +184,23 @@ footer{text-align:center}
   table{min-width:0;font-size:11px}
   th,td{padding:4px 6px;border:1px solid #999}
   .stat{border:1px solid #999}
+}
+/* one accountability letter, on the school's form */
+@media print{
+  body.pr-acct .wrap{display:none!important}
+  body.pr-acct{padding:0}
+  body.pr-acct #ac-print{display:block;color:#222;font-size:12px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #ac-print .lg{display:block;height:74px;margin:0 auto 4px}
+  #ac-print h1{font-size:17px;text-align:center;color:#0F6E72}
+  #ac-print .sub{text-align:center;border-bottom:1.5px solid #07A869;padding-bottom:5px;margin:2px 0 8px}
+  #ac-print h2{background:#0F6E72;color:#fff;font-size:12.5px;padding:3px 10px;border-inline-start:5px solid #07A869;margin:10px 0 5px;break-after:avoid}
+  #ac-print table{min-width:0;font-size:11.5px;margin-bottom:5px}
+  #ac-print td,#ac-print th{border:1px solid #B7CFCF;padding:4px 7px;font-size:11.5px;color:#222;background:none}
+  #ac-print th{background:#F1F7F7;color:#0F6E72;white-space:nowrap;width:1%}
+  #ac-print tr{break-inside:avoid}
+  #ac-print td:last-child{min-width:130px}
+  #ac-print p{margin:3px 0;white-space:pre-line;overflow-wrap:anywhere}
+  #ac-print .ft{border-top:1.5px solid #07A869;color:#777;font-size:10px;margin-top:14px;padding-top:4px}
 }
 @media (max-width:520px){.rec{grid-template-columns:1fr}.rec .why{grid-column:1}h1{font-size:1.35rem}}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -192,6 +221,7 @@ footer{text-align:center}
   <nav class="modes" id="modes" hidden aria-label="القسم">
     <button type="button" data-mode="leave" aria-pressed="true">الغياب والاستئذان</button>
     <button type="button" data-mode="perf" aria-pressed="false">الأداء الوظيفي <span class="st pending" id="perf-badge" hidden></span></button>
+    <button type="button" data-mode="acct" id="mode-acct" aria-pressed="false" hidden>المساءلات <span class="st high" id="acct-badge" hidden></span></button>
   </nav>
 
   <!-- ========== Teacher sign-in ========== -->
@@ -398,7 +428,7 @@ footer{text-align:center}
         <p class="hint">اتركي الرمز فارغًا ليُنشأ تلقائيًا. الرمز يبقى ظاهرًا لك في جدول المعلمات مع زر واتساب لإرساله في أي وقت.</p>
       </form>
       <p class="hint"><b>صلاحية الأداء:</b> «مقيّمة» ترى شواهد كل المعلمات وتقدّر البنود وتكتب الإيجابيات والتوصيات، واعتماد الشواهد أو رفضها للمديرة فقط. «اطلاع» ترى الشواهد والتقديرات فقط. المديرة لها كل صلاحيات الأداء تلقائيًا.</p>
-      <p class="hint"><b>الصلاحيات:</b> «معلمة» ترى طلباتها فقط. «اطلاع فقط» ترى كل الطلبات والملخص. «اطلاع وحذف» ترى كل الطلبات وتلغي أي غياب أو استئذان. «مديرة» لها كل شيء: الاعتماد، والمعلمات، والرموز، والصلاحيات.</p>
+      <p class="hint"><b>الصلاحيات:</b> «معلمة» ترى طلباتها فقط. «اطلاع فقط» ترى كل الطلبات والملخص. «اطلاع وحذف» ترى كل الطلبات وتلغي أي غياب أو استئذان. «مديرة» لها كل شيء: الاعتماد، والمعلمات، والرموز، والصلاحيات، والمساءلات.</p>
       <p class="hint">«رصيد سابق»: أيام الغياب حسب نوعها (اضطراري، مرضي، بدون عذر، أخرى) ومرات الاستئذان قبل تشغيل المنصة في <span class="yr"></span>. تُضاف إلى رصيد المعلمة وإحصائية كل نوع.</p>
       <div class="tablebox"><table class="staff-table">
         <thead><tr><th>المعلمة</th><th>المسمى الوظيفي</th><th>الجوال</th><th>الرمز وإرساله</th><th>الحالة</th><th>الصلاحيات</th><th style="min-width:180px">رصيد سابق (أيام الغياب حسب النوع، ومرات الاستئذان)</th></tr></thead>
@@ -478,7 +508,54 @@ footer{text-align:center}
       </div>
     </section>
   </section>
+
+  <!-- ========== Accountability letters ========== -->
+  <section id="acct" class="list" style="gap:16px" hidden>
+    <div id="ac-mine" class="list" hidden>
+      <h2 id="ac-mine-h">المساءلات الموجّهة لي</h2>
+      <p class="hint">لا يطّلع على ما هنا إلا أنتِ وإدارة المدرسة.</p>
+      <div id="ac-mine-list" class="list"></div>
+    </div>
+    <div id="ac-staff" class="list" style="gap:16px" data-mgr hidden>
+      <form class="sheet" id="ac-form" novalidate>
+        <h2>تسجيل مساءلة جديدة</h2>
+        <p class="hint">تظهر للموظفة المعنية فقط ولحسابات الإدارة (صلاحية «مديرة»)، ولا تظهر لبقية الموظفات ولا لصلاحيات الاطلاع.</p>
+        <div class="seg" role="group" aria-label="نوع المساءلة" id="ac-kind">
+          <button type="button" data-k="general" aria-pressed="true">مساءلة عامة</button>
+          <button type="button" data-k="exam" aria-pressed="false">أعمال الاختبارات</button>
+        </div>
+        <div class="grid">
+          <label>الموظفة<select id="ac-t"></select></label>
+          <label>تاريخ الواقعة<input type="date" id="ac-date"></label>
+          <label>الوقت / الحصة<input id="ac-period" maxlength="80"></label>
+          <label>المدة<input id="ac-dur" maxlength="80" placeholder="مثال: 25 دقيقة"></label>
+          <label>التكرار<select id="ac-rep"><option>الأولى</option><option>الثانية</option><option>الثالثة فأكثر</option></select></label>
+        </div>
+        <p class="hint" id="ac-prev" hidden></p>
+        <div class="grid" id="ac-exam" hidden>
+          <label>المهمة المكلفة بها<select id="ac-task"><option>ملاحظة</option><option>تصحيح</option><option>مراجعة</option><option>رصد</option><option>كنترول</option><option>إعداد أسئلة</option><option>أخرى</option></select></label>
+          <label>نوع الاختبار<select id="ac-etype"><option>فترة</option><option>نهائي</option><option>دور ثانٍ</option><option>بديل</option></select></label>
+          <label>المادة والصف<input id="ac-subj" maxlength="80"></label>
+          <label>رقم اللجنة / الفترة<input id="ac-comm" maxlength="80"></label>
+        </div>
+        <fieldset class="checks"><legend>موضوع المساءلة</legend><div id="ac-topics" class="checkgrid"></div>
+          <input id="ac-topic-o" maxlength="200" placeholder="موضوع آخر (اختياري)" aria-label="موضوع آخر"></fieldset>
+        <fieldset class="checks"><legend>الشاهد المعتمد</legend><div id="ac-ev" class="checkgrid"></div>
+          <input id="ac-ev-o" maxlength="200" placeholder="شاهد آخر (اختياري)" aria-label="شاهد آخر"></fieldset>
+        <label>ما لوحظ (يُكمل عبارة «لوحظ …» في نص المساءلة)<textarea id="ac-obs" maxlength="2000" placeholder="وصف الواقعة كما حدثت، دون حكم مسبق"></textarea></label>
+        <label style="max-width:260px">مدة الرد (أيام عمل من تاريخ الاستلام)<input type="number" id="ac-days" min="1" max="30" inputmode="numeric"></label>
+        <div class="row"><button class="btn" type="submit" id="ac-go">تسجيل المساءلة وإظهارها للموظفة</button><span class="msg" id="ac-msg" hidden></span></div>
+      </form>
+      <div class="row" style="justify-content:space-between"><h2>سجل المساءلات</h2><button class="btn ghost sm" type="button" id="ac-refresh">تحديث</button></div>
+      <div class="filters">
+        <label>بحث بالاسم<input id="ac-q" placeholder="اسم الموظفة"></label>
+        <label>الحالة<select id="ac-st"><option value="">الكل</option><option value="new">لم تُستلم</option><option value="wait">بانتظار الإفادة</option><option value="late">انتهت مدة الرد</option><option value="review">بانتظار القرار</option><option value="done">صدر القرار</option></select></label>
+      </div>
+      <div id="ac-list" class="list"></div>
+    </div>
+  </section>
 </div>
+<div id="ac-print"><img class="lg" src="moe-logo.png" alt="شعار وزارة التعليم"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -573,12 +650,12 @@ const isMgr = () => myRole === "manager";
 let curView = "login", appMode = "leave";
 function show(view) {
   curView = view;
-  const perfOn = view !== "login" && appMode === "perf";
+  const perfOn = view !== "login" && appMode === "perf", acctOn = view !== "login" && appMode === "acct";
   $("t-login").hidden = view !== "login";
   $("modes").hidden = view === "login";
-  $("teacher").hidden = perfOn || view !== "teacher";
-  $("admin").hidden = perfOn || view !== "staff";
-  $("perf").hidden = !perfOn;
+  $("teacher").hidden = perfOn || acctOn || view !== "teacher";
+  $("admin").hidden = perfOn || acctOn || view !== "staff";
+  $("perf").hidden = !perfOn; $("acct").hidden = !acctOn;
   $("logout").hidden = view === "login";
   $("role").hidden = view === "login";
   $("role").textContent = session ? session.name + (isStaff() ? " · " + ROLE_NAME[myRole] : "") : "";
@@ -586,6 +663,8 @@ function show(view) {
 }
 $("logout").onclick = () => {
   stopPoll(); session = null; myRole = "teacher"; store.del("leave.session"); $("t-pin").value = "";
+  // nothing of one person's letters may stay on a shared device for the next to sign in
+  acData = null; acOpen.clear(); $("mode-acct").hidden = true; $("ac-mine-list").replaceChildren(); $("ac-list").replaceChildren(); $("ac-form").reset(); acFormKind("general"); $("ac-date").value = todayISO; $("ac-msg").hidden = true; $("ac-prev").hidden = true;
   appMode = "leave"; document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === "leave")));
   boot();
 };
@@ -1678,7 +1757,234 @@ document.querySelectorAll("#modes button").forEach(b => b.onclick = () => {
     $("pp-mine").hidden = false; $("pp-review").hidden = true;
     loadMyPerf();
   }
+  if (appMode === "acct") loadAcct();
 });
+
+// ================= ACCOUNTABILITY LETTERS =================
+const AC_TOPICS = {
+  general: ["الغياب عن العمل دون عذر مسبق", "التأخر عن بداية الدوام الرسمي", "الخروج أثناء الدوام دون استئذان", "الانصراف قبل نهاية الدوام",
+    "التأخر عن دخول الحصة أو عدم دخولها", "عدم القيام بالمناوبة أو الإشراف أو حصة الانتظار", "عدم رصد الدرجات أو تسليم الأعمال المكلفة بها في موعدها",
+    "عدم حضور اجتماع أو برنامج نمو مهني مكلفة به", "مخالفة التعليمات أو التعاميم المبلّغة لها"],
+  exam: ["الغياب عن الملاحظة دون عذر مسبق", "التأخر عن الحضور إلى اللجنة", "مغادرة اللجنة أثناء الاختبار دون إذن", "الانشغال عن الملاحظة بالجوال أو غيره",
+    "عدم رصد غياب الطالبات في كشف اللجنة", "خطأ أو نقص في عدّ أوراق الإجابة أو تسليمها", "عدم الإبلاغ عن مخالفة أو حالة غش في اللجنة",
+    "التأخر في تسليم الأسئلة أو نموذج الإجابة", "خطأ أو نقص في إعداد الأسئلة أو نموذج الإجابة", "التأخر في التصحيح أو المراجعة عن الموعد المحدد",
+    "خطأ في التصحيح أو في جمع الدرجات", "خطأ في رصد الدرجات أو التأخر في إدخالها في نظام نور", "ملاحظة على حفظ سرية الأسئلة أو أوراق الإجابة"],
+};
+const AC_EVID = { general: ["سجل الدوام", "سجل الحصص", "جدول المناوبة", "محضر"], exam: ["جدول الملاحظة", "كشف اللجنة", "محضر استلام وتسليم", "كشف الرصد"] };
+const AC_KIND = { general: "مساءلة عامة", exam: "أعمال الاختبارات" };
+const AC_OPINION = { accepted: "العذر مقبول، ولا يترتب عليه إجراء", partial: "العذر مقبول جزئيًا، ويُكتفى بالتنبيه وعدم التكرار",
+  rejected: "العذر غير مقبول، ويُرفع لمديرة المدرسة", no_reply: "لم تُقدَّم إفادة خلال المدة المحددة، ويُرفع لمديرة المدرسة" };
+const AC_DECISION = { close: "قبول العذر وحفظ المساءلة", warn: "تنبيه بعدم التكرار مع المتابعة", notice: "لفت نظر كتابي",
+  deduct: "احتساب الغياب أو التأخر والحسم وفق الأنظمة واللوائح", refer: "الرفع إلى الإدارة العامة للتعليم بالمنطقة الشرقية", other: "أخرى" };
+const AC_STATE = { new: ["لم تُستلم", "pending"], wait: ["بانتظار الإفادة", "pending"], late: ["انتهت مدة الرد", "high"], review: ["بانتظار القرار", "warn"], done: ["صدر القرار", "good"] };
+let acData = null, acKind = "general";
+const acOpen = new Set();
+
+async function acct(action, args) {
+  const { data, error } = await sb.rpc("leave_account", { p_actor: session.id, p_pin: session.pin, p_action: action, p_args: args || {} });
+  if (error) throw error;
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+const acState = r => r.decision ? "done" : r.replied_at ? "review" : !r.received_at ? "new" : r.due < todayISO ? "late" : "wait";
+const acNo = r => r.number + " / " + r.year;
+const dayOf = ts => iso(new Date(ts));
+const stamp = ts => fmtDate(dayOf(ts)) + " " + fmtTime(pad(new Date(ts).getHours()) + ":" + pad(new Date(ts).getMinutes()));
+const hijriOf = d => HIJRI ? " (" + HIJRI.format(parse(d)).replace(/\s*هـ\s*$/, "") + " هـ)" : "";
+const acEvidence = r => ((r.details || {}).evidence || []).join("، ");
+function acLetter(r) {
+  const ev = acEvidence(r);
+  return "المكرمة / " + r.teacher.name + " وفقها الله\nالسلام عليكم ورحمة الله وبركاته، وبعد:\n"
+    + (r.kind === "exam" ? "فإنه أثناء تكليفكِ بأعمال الاختبارات في يوم " : "فإنه في يوم ") + fmtDate(r.incident_date) + hijriOf(r.incident_date) + " لوحظ " + r.observation.replace(/[.\s]+$/, "")
+    + (ev ? "، وفق ما هو مثبت في: " + ev : "") + ".\n"
+    + "وللوقوف على الأسباب قبل اتخاذ أي إجراء، نأمل منكِ إيضاحها كتابيًا في الخانة المخصصة، وإرفاق ما يؤيد إفادتكِ من مستندات، خلال مدة الرد (أيام العمل: " + r.reply_days + ") من تاريخ استلام هذه المساءلة. ولكِ تحياتنا.";
+}
+// [label, value] pairs shown on the card and on the printed form
+function acFacts(r) {
+  const d = r.details || {};
+  return [["موضوع المساءلة", (d.topics || []).join("، ")], ["تاريخ الواقعة", fmtDate(r.incident_date) + hijriOf(r.incident_date)], ["الوقت / الحصة", d.period], ["المدة", d.duration], ["التكرار", d.repeat],
+    ...(r.kind === "exam" ? [["المهمة المكلفة بها", d.task], ["نوع الاختبار", d.exam_type], ["المادة والصف", d.subject], ["اللجنة / الفترة", d.committee]] : []),
+    ["الشاهد المعتمد", acEvidence(r)]].filter(x => x[1]);
+}
+
+async function loadAcct() {
+  const who = session; if (!who) return;
+  let d; try { d = await acct("load"); } catch (e) { if (appMode === "acct" && session === who) showMsg($("notice"), "تعذّر تحميل المساءلات. اضغطي «تحديث».", false); return; }
+  if (session !== who) return;
+  acData = d; renderAcct();
+}
+function renderAcct() {
+  const { mine, all, manager } = acData;
+  // the tab appears for managers, and for a staff member only when she has a letter
+  $("mode-acct").hidden = !manager && !mine.length;
+  const todoMine = mine.filter(r => !r.received_at || (!r.replied_at && !r.decision) || (r.decision && !r.decision_seen_at)).length;
+  const todoAll = all.filter(r => ["review", "late"].includes(acState(r))).length, n = todoMine + todoAll;
+  const b = $("acct-badge"); b.hidden = !n; b.textContent = todoMine ? "يلزم اطلاعك" : todoAll + " بانتظار القرار";
+  $("ac-mine").hidden = !mine.length;
+  $("ac-mine-list").replaceChildren(...mine.map(r => acCard(r, false)));
+  if (!manager) return;
+  const sel = $("ac-t"), keep = sel.value;
+  sel.replaceChildren(el("option", null, "— اختاري —")); sel.options[0].value = "";
+  [...teachers.values()].filter(t => t.active && t.id !== session.id).sort((x, y) => x.name.localeCompare(y.name, "ar"))
+    .forEach(t => { const o = el("option", null, t.name); o.value = t.id; sel.append(o); });
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+  renderAcctList();
+}
+function renderAcctList() {
+  const q = $("ac-q").value.trim(), st = $("ac-st").value;
+  const list = acData.all.filter(r => (!q || r.teacher.name.includes(q)) && (!st || acState(r) === st));
+  $("ac-list").replaceChildren(...(list.length ? list.map(r => acCard(r, true)) : [el("div", "empty", acData.all.length ? "لا توجد مساءلات مطابقة." : "لا توجد مساءلات مسجّلة.")]));
+}
+
+function acCard(r, admin) {
+  const box = el("details", "el"), sum = el("summary"), body = el("div", "ac-body"), st = AC_STATE[acState(r)];
+  box.open = acOpen.has(r.id); box.ontoggle = () => box.open ? acOpen.add(r.id) : acOpen.delete(r.id);
+  const h = el("div"); h.append(el("h3", null, admin ? r.teacher.name : AC_KIND[r.kind]), el("span", "hint", "رقم " + acNo(r) + (admin ? " · " + AC_KIND[r.kind] : "") + " · " + fmtDate(dayOf(r.created_at))));
+  sum.append(h, el("span", "st " + st[1], st[0])); box.append(sum, body);
+  const part = (title, text, cls) => { const p = el("div", "ac-part" + (cls ? " " + cls : "")); p.append(el("h4", null, title), el("p", null, text)); body.append(p); return p; };
+  part("نص المساءلة", acLetter(r), "ac-letter");
+  part("التفاصيل", acFacts(r).map(([k, v]) => k + ": " + v).join("\n") + "\nمُصدِرة المساءلة: " + r.issuer.name);
+  part("الاستلام", !r.received_at ? "لم يُسجَّل الاستلام بعد." : (r.received_note ? "أثبتته الإدارة: " + r.received_note + " — " : "أقرّت بالاستلام إلكترونيًا: ") + stamp(r.received_at)
+    + "\nآخر يوم للرد: " + fmtDate(r.due));
+  if (r.replied_at) {
+    const p = part("إفادة الموظفة", r.reply_text + "\n— " + stamp(r.replied_at) + (r.due < dayOf(r.replied_at) ? " (بعد انتهاء المدة)" : ""));
+    if (r.has_file) { const f = el("button", "chip"); f.type = "button"; f.style.alignSelf = "flex-start"; f.append(el("span", null, "المرفق: " + (r.reply_file_name || "ملف"))); f.onclick = () => openEvidence({ id: r.id }); p.append(f); }
+  }
+  if (admin && r.opinion) part("رأي الرئيس المباشر (للإدارة فقط)", AC_OPINION[r.opinion] + [["المبررات", r.opinion_reason], ["الأثر على الطالبات", r.impact], ["المعالجة المطلوبة", r.remedy]].filter(x => x[1]).map(x => "\n" + x[0] + ": " + x[1]).join("")
+    + "\n— " + r.reviewer.name + "، " + stamp(r.opinion_at));
+  if (r.decision) part("القرار", AC_DECISION[r.decision] + (r.decision_note ? "\n" + r.decision_note : "") + "\n— " + r.decider.name + "، " + stamp(r.decision_at)
+    + (admin ? "\n" + (r.decision_seen_at ? "علمت الموظفة بالقرار: " + stamp(r.decision_seen_at) : "لم تؤكد الموظفة علمها بالقرار بعد.") : ""));
+
+  const act = el("div", "ac-act"), msg = el("span", "msg"); msg.hidden = true;
+  const ERR = { too_early: "لا يمكن قبل وصول إفادتها أو انتهاء مدة الرد.", closed: "تغيّرت حالة المساءلة. اضغطي «تحديث».", bad_input: "تأكدي من تعبئة الحقول." };
+  const run = async (btn, action, args) => {
+    btn.disabled = true;
+    try { await acct(action, { id: r.id, ...(typeof args === "function" ? await args() : args) }); await loadAcct(); }
+    catch (e) { btn.disabled = false; showMsg(msg, ERR[e.message] || (/mime|type/i.test(e.message || "") ? "نوع الملف غير مسموح. استخدمي PDF أو صورة أو Word." : "تعذّر الحفظ. حاولي مرة أخرى."), false); }
+  };
+  const btn = (text, cls, fn) => { const b = el("button", "btn sm" + (cls ? " " + cls : ""), text); b.type = "button"; b.onclick = () => fn(b); return b; };
+  const field = (label, node) => { const l = el("label", null, label); l.append(node); act.append(l); return node; };
+  const area = (max, ph) => { const t = el("textarea"); t.maxLength = max; if (ph) t.placeholder = ph; return t; };
+  const pick = opts => { const s = el("select"); [["", "— اختاري —"], ...opts].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; s.append(o); }); return s; };
+  const row = el("div", "row");
+
+  if (!admin) {
+    if (!r.received_at) row.append(btn("أقرّ باستلام المساءلة", "", b => run(b, "ack")), el("span", "hint", "تبدأ مدة الرد من لحظة الإقرار، ثم تظهر خانة الإفادة."));
+    else if (!r.replied_at && !r.decision) {
+      const t = field("إفادتي — سبب ذلك هو", area(4000)), f = field("مستند مؤيد (اختياري، حتى 10 ميجا)", el("input"));
+      f.type = "file"; f.accept = ".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx";
+      row.append(btn("إرسال الإفادة", "", b => {
+        const fl = f.files[0];
+        if (t.value.trim().length < 3) return showMsg(msg, "اكتبي إفادتك أولًا.", false);
+        if (fl && fl.size > MAX_FILE) return showMsg(msg, "حجم الملف أكبر من 10 ميجا.", false);
+        run(b, "reply", async () => {
+          if (!fl) return { text: t.value.trim() };
+          const { path, token } = await filesFn({ action: "upload", file_name: fl.name, size: fl.size });
+          const up = await sb.storage.from("leave-reports").uploadToSignedUrl(path, token, fl, { contentType: fl.type || "application/octet-stream" });
+          if (up.error) throw up.error;
+          return { text: t.value.trim(), path, file_name: fl.name };
+        });
+      }), el("span", "hint", "لا يمكن تعديل الإفادة بعد إرسالها."));
+    } else if (r.decision && !r.decision_seen_at) row.append(btn("اطّلعت على القرار", "", b => run(b, "decision_ack")));
+  } else {
+    if (!r.received_at) {
+      const t = teachers.get(r.teacher_id), d = normPhone(t && t.phone);
+      if (d.length >= 9) { // the message says nothing about the letter itself
+        const a = el("a", "wa", "إشعارها بالواتساب"); a.target = "_blank"; a.rel = "noopener";
+        a.href = "https://wa.me/" + d + "?text=" + encodeURIComponent("السلام عليكم أ. " + r.teacher.name + "\nلديكِ إشعار من إدارة المدرسة يتطلب اطلاعك، تجدينه بعد الدخول إلى المنصة:\n" + SITE_URL);
+        row.append(a);
+      }
+      const note = field("إن سُلّمت ورقيًا أو امتنعت عن الاستلام: اكتبي ما حدث وأسماء الشاهدات", el("input")); note.maxLength = 500;
+      row.append(btn("إثبات التسليم", "ghost", b => note.value.trim().length < 3 ? showMsg(msg, "اكتبي كيف سُلّمت.", false) : run(b, "delivered", { note: note.value.trim() })));
+    }
+    if (["review", "late"].includes(acState(r))) {
+      if (!r.opinion) {
+        const o = field("رأي الرئيس المباشر", pick(Object.entries(AC_OPINION).filter(([k]) => (k === "no_reply") === !r.replied_at)));
+        const why = field("المبررات", area(2000)); let imp, rem;
+        if (r.kind === "exam") { imp = field("الأثر على الطالبات (إن وجد)", el("input")); rem = field("المعالجة المطلوبة (إن لزمت)", el("input")); imp.maxLength = rem.maxLength = 1000; }
+        const r1 = el("div", "row"); r1.append(btn("حفظ الرأي", "ghost", b => o.value ? run(b, "opinion", { opinion: o.value, reason: why.value, impact: imp ? imp.value : "", remedy: rem ? rem.value : "" }) : showMsg(msg, "اختاري الرأي.", false)));
+        act.append(r1);
+      }
+      const dec = field("قرار مديرة المدرسة", pick(Object.entries(AC_DECISION))), note = field("ملاحظة على القرار (تظهر للموظفة)", el("input")); note.maxLength = 1000;
+      row.append(btn("اعتماد القرار", "", b => !dec.value ? showMsg(msg, "اختاري القرار.", false) : dec.value === "other" && !note.value.trim() ? showMsg(msg, "اكتبي القرار في الملاحظة.", false)
+        : run(b, "decide", { decision: dec.value, note: note.value })), el("span", "hint", "يظهر القرار للموظفة فور اعتماده ولا يمكن تعديله."));
+    } else if (!r.decision && r.received_at) act.append(el("p", "hint", "يُتاح الرأي والقرار بعد وصول إفادتها أو انتهاء مدة الرد."));
+    if (!r.replied_at && !r.opinion && !r.decision) {
+      let armed = false;
+      row.append(btn("إلغاء المساءلة", "no", b => { if (armed) return run(b, "cancel"); armed = true; b.textContent = "تأكيد الإلغاء؟"; setTimeout(() => { armed = false; b.textContent = "إلغاء المساءلة"; }, 5000); }));
+    }
+  }
+  row.append(btn("طباعة", "ghost", () => acPrint(r, admin)), msg);
+  act.append(row); body.append(act);
+  return box;
+}
+
+// The school's paper form, filled in. Signature cells stay empty for signing by hand.
+function acPrint(r, admin) {
+  const p = $("ac-print"); [...p.children].forEach(c => { if (c.tagName !== "IMG") c.remove(); });
+  const h2 = t => p.append(el("h2", null, t)), para = t => p.append(el("p", null, t));
+  const table = rows => { const t = el("table"), b = el("tbody"); rows.forEach(cells => { const tr = el("tr"); cells.forEach((c, i) => tr.append(el(i % 2 ? "td" : "th", null, c || ""))); if (cells.length === 2) tr.lastChild.colSpan = 3; b.append(tr); }); t.append(b); p.append(t); };
+  const pairs = xs => { const out = []; for (let i = 0; i < xs.length; i += 2) out.push(xs[i + 1] ? [...xs[i], ...xs[i + 1]] : xs[i]); return out; };
+  const day = dayOf(r.created_at);
+  p.append(el("h1", null, r.kind === "exam" ? "نموذج مساءلة موظفة في أعمال الاختبارات" : "نموذج مساءلة موظفة"),
+    el("div", "sub", "العام الدراسي: " + r.year + "/" + (r.year + 1) + "   |   رقم المساءلة: " + acNo(r) + "   |   التاريخ: " + fmtDate(day) + hijriOf(day)));
+  h2("أولًا: بيانات الموظفة");
+  table([["اسم الموظفة", r.teacher.name, "المسمى الوظيفي", r.teacher.job_title], ["التخصص / المادة", r.teacher.specialty, "رقم السجل المدني", ""]]);
+  h2("ثانيًا: موضوع المساءلة");
+  const [topic, ...rest] = acFacts(r); table(topic[0] === "موضوع المساءلة" ? [topic, ...pairs(rest)] : pairs([topic, ...rest]));
+  h2("ثالثًا: نص المساءلة"); para(acLetter(r));
+  table([["مُصدِرة المساءلة", r.issuer.name, "التوقيع", ""], ["إقرار الاستلام", r.received_at ? (r.received_note ? r.received_note + " — " : "إلكترونيًا عبر المنصة ") + stamp(r.received_at) : "", "توقيع الموظفة", ""]]);
+  h2("رابعًا: إفادة الموظفة"); para(r.replied_at ? r.reply_text : r.decision || acState(r) === "late" ? "لم تُقدَّم إفادة خلال المدة المحددة." : "\n\n\n");
+  table([["مستندات مؤيدة", r.has_file ? "مرفقة: " + (r.reply_file_name || "") : r.replied_at ? "لا توجد" : "", "التاريخ والتوقيع", r.replied_at ? stamp(r.replied_at) : ""]]);
+  if (admin) {
+    h2("خامسًا: رأي الرئيس المباشر");
+    table([["الرأي", r.opinion ? AC_OPINION[r.opinion] : ""], ["المبررات", r.opinion_reason], ...(r.kind === "exam" ? [["الأثر على الطالبات", r.impact], ["المعالجة المطلوبة", r.remedy]] : []),
+      ["الاسم والصفة", r.reviewer ? [r.reviewer.name, r.reviewer.job_title].filter(Boolean).join(" — ") : "", "التوقيع", ""]]);
+  }
+  h2((admin ? "سادسًا" : "خامسًا") + ": قرار مديرة المدرسة");
+  table([["القرار", r.decision ? AC_DECISION[r.decision] + (r.decision_note ? " — " + r.decision_note : "") : ""],
+    ["الاسم والصفة", r.decider ? [r.decider.name, r.decider.job_title].filter(Boolean).join(" — ") : "", "التوقيع والختم", ""]]);
+  p.append(el("p", null, "سري: يُحفظ في الملف الوظيفي، ولا يُتخذ أي إجراء قبل استلام إفادة الموظفة أو انقضاء المدة المحددة لها."),
+    el("div", "ft", "وزارة التعليم  |  الشرقية  |  ثانوية فاطمة بنت المنذر بالجبيل  |  \u2066155101@estg.moe.gov.sa\u2069  |  \u2066moe.gov.sa\u2069"));
+  document.body.classList.add("pr-acct"); window.print();
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("pr-acct"));
+
+function acFormKind(k) {
+  acKind = k;
+  document.querySelectorAll("#ac-kind button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === k)));
+  $("ac-exam").hidden = k !== "exam";
+  const fill = (id, opts) => $(id).replaceChildren(...opts.map(o => { const l = el("label"), c = el("input"); c.type = "checkbox"; c.value = o; l.append(c, el("span", null, o)); return l; }));
+  fill("ac-topics", AC_TOPICS[k]); fill("ac-ev", AC_EVID[k]);
+}
+document.querySelectorAll("#ac-kind button").forEach(b => b.onclick = () => acFormKind(b.dataset.k));
+acFormKind("general"); $("ac-date").value = todayISO; $("ac-date").max = todayISO;
+$("ac-t").onchange = () => {
+  const n = acData.all.filter(r => r.teacher_id === $("ac-t").value && r.year === yStartY).length;
+  $("ac-prev").hidden = !n; $("ac-prev").textContent = "لها " + n + " مساءلة سابقة مسجّلة هذا العام.";
+};
+$("ac-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const m = $("ac-msg"), v = id => $(id).value.trim(), tid = $("ac-t").value, days = +$("ac-days").value;
+  const picked = (id, other) => [...[...$(id).querySelectorAll("input:checked")].map(c => c.value), v(other)].filter(Boolean);
+  const details = { topics: picked("ac-topics", "ac-topic-o"), evidence: picked("ac-ev", "ac-ev-o"), period: v("ac-period"), duration: v("ac-dur"), repeat: v("ac-rep") };
+  if (acKind === "exam") Object.assign(details, { task: v("ac-task"), exam_type: v("ac-etype"), subject: v("ac-subj"), committee: v("ac-comm") });
+  if (!tid) return showMsg(m, "اختاري الموظفة.", false);
+  if (!v("ac-date") || v("ac-date") > todayISO) return showMsg(m, "اختاري تاريخ الواقعة، ولا يكون بعد اليوم.", false);
+  if (!details.topics.length) return showMsg(m, "اختاري موضوع المساءلة.", false);
+  if (v("ac-obs").length < 5) return showMsg(m, "اكتبي ما لوحظ.", false);
+  if (!(Number.isInteger(days) && days >= 1 && days <= 30)) return showMsg(m, "حددي مدة الرد من 1 إلى 30 يوم عمل.", false);
+  $("ac-go").disabled = true;
+  try {
+    const res = await acct("create", { teacher_id: tid, kind: acKind, incident_date: v("ac-date"), details, observation: v("ac-obs"), reply_days: days });
+    showMsg(m, "سُجّلت المساءلة رقم " + res.number + " وتظهر الآن في حساب " + teachers.get(tid).name + ".", true);
+    ["ac-t", "ac-period", "ac-dur", "ac-subj", "ac-comm", "ac-topic-o", "ac-ev-o", "ac-obs"].forEach(id => $(id).value = ""); $("ac-prev").hidden = true;
+    acFormKind(acKind); acOpen.add(res.id); await loadAcct();
+  } catch (e) { showMsg(m, "تعذّر التسجيل. حاولي مرة أخرى.", false); }
+  finally { $("ac-go").disabled = false; }
+});
+["ac-q", "ac-st"].forEach(id => $(id).addEventListener("input", renderAcctList));
+$("ac-refresh").onclick = () => { $("notice").hidden = true; loadAcct(); };
 
 // ================= BOOT =================
 async function boot() {
@@ -1691,12 +1997,13 @@ async function boot() {
       const d = await fetchTeacher();
       if (!d.error) {
         tData = d; renderTeacher();
-        if (!isStaff()) { show("teacher"); return; }
+        if (!isStaff()) { show("teacher"); loadAcct(); return; }
         show("staff");
         document.querySelectorAll("#admin .tabs button").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === "day")));
         ["day", "all", "sum", "rep", "staff"].forEach(t => $("p-" + t).hidden = t !== "day");
-        await loadAdmin();
-        pollId = setInterval(loadAdmin, 60000);
+        await loadAdmin(); loadAcct();
+        // the letters page is not refreshed under someone typing in it
+        pollId = setInterval(() => { loadAdmin(); if (appMode !== "acct") loadAcct(); }, 60000);
         return;
       }
       store.del("leave.session"); session = null;
