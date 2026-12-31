@@ -166,6 +166,7 @@ a.wa{display:inline-block;font:600 .85rem var(--body);padding:5px 12px;border-ra
 .checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px 16px;margin-bottom:10px}
 .checkgrid label{flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;font-size:.92rem;color:var(--ink)}
 .checkgrid input{width:auto;margin-top:.35em;flex:none}
+.checkgrid .parts{display:flex;flex-direction:column;gap:4px;padding-inline-start:26px;margin-top:4px}
 .ac-body{padding:14px 16px;display:flex;flex-direction:column;gap:14px}
 .ac-part{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ac-part h4{margin:0;font-size:.85rem;color:var(--muted);font-weight:600}
@@ -1766,10 +1767,12 @@ const AC_TOPICS = {
     "التأخر عن دخول الحصة أو عدم دخولها", "عدم القيام بالمناوبة أو الإشراف أو حصة الانتظار", "عدم رصد الدرجات أو تسليم الأعمال المكلفة بها في موعدها",
     "عدم حضور اجتماع أو برنامج نمو مهني مكلفة به", "مخالفة التعليمات أو التعاميم المبلّغة لها"],
   exam: ["الغياب عن الملاحظة دون عذر مسبق", "التأخر عن الحضور إلى اللجنة", "مغادرة اللجنة أثناء الاختبار دون إذن", "الانشغال عن الملاحظة بالجوال أو غيره",
-    "عدم رصد غياب الطالبات في كشف اللجنة", "خطأ أو نقص في عدّ أوراق الإجابة أو تسليمها", "عدم الإبلاغ عن مخالفة أو حالة غش في اللجنة",
+    "عدم رصد غياب الطالبات في كشف اللجنة", "خطأ أو نقص في عدّ أوراق الإجابة أو تسليمها", "عدم التأكد من تظليل الطالبات في ورقة الإجابة", "عدم الإبلاغ عن مخالفة أو حالة غش في اللجنة",
     "التأخر في تسليم الأسئلة أو نموذج الإجابة", "خطأ أو نقص في إعداد الأسئلة أو نموذج الإجابة", "التأخر في التصحيح أو المراجعة عن الموعد المحدد",
     "خطأ في التصحيح أو في جمع الدرجات", "خطأ في رصد الدرجات أو التأخر في إدخالها في نظام نور", "ملاحظة على حفظ سرية الأسئلة أو أوراق الإجابة"],
 };
+// a topic with parts: ticking it asks which of them, and they follow it in brackets
+const AC_PARTS = { "عدم التأكد من تظليل الطالبات في ورقة الإجابة": ["السجل المدني", "اسم الطالبة", "الفصل", "اكتمال التظليل في جميع الأسئلة"] };
 const AC_EVID = { general: ["سجل الدوام", "سجل الحصص", "جدول المناوبة", "محضر"], exam: ["جدول الملاحظة", "كشف اللجنة", "محضر استلام وتسليم", "كشف الرصد"] };
 const AC_KIND = { general: "مساءلة عامة", exam: "أعمال الاختبارات" };
 const AC_OPINION = { accepted: "العذر مقبول، ولا يترتب عليه إجراء", partial: "العذر مقبول جزئيًا، ويُكتفى بالتنبيه وعدم التكرار",
@@ -1954,7 +1957,13 @@ function acFormKind(k) {
   acKind = k;
   document.querySelectorAll("#ac-kind button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.k === k)));
   $("ac-exam").hidden = k !== "exam";
-  const fill = (id, opts) => $(id).replaceChildren(...opts.map(o => { const l = el("label"), c = el("input"); c.type = "checkbox"; c.value = o; l.append(c, el("span", null, o)); return l; }));
+  const check = o => { const l = el("label"), c = el("input"); c.type = "checkbox"; c.value = o; l.append(c, el("span", null, o)); return l; };
+  const fill = (id, opts) => $(id).replaceChildren(...opts.map(o => {
+    const l = check(o); if (!AC_PARTS[o]) return l;
+    const box = el("div"), parts = el("div", "parts"); parts.hidden = true; parts.append(...AC_PARTS[o].map(check));
+    l.firstChild.onchange = () => { parts.hidden = !l.firstChild.checked; if (parts.hidden) parts.querySelectorAll("input").forEach(c => c.checked = false); };
+    box.append(l, parts); return box;
+  }));
   fill("ac-topics", AC_TOPICS[k]); fill("ac-ev", AC_EVID[k]);
 }
 document.querySelectorAll("#ac-kind button").forEach(b => b.onclick = () => acFormKind(b.dataset.k));
@@ -1966,12 +1975,16 @@ $("ac-t").onchange = () => {
 $("ac-form").addEventListener("submit", async ev => {
   ev.preventDefault();
   const m = $("ac-msg"), v = id => $(id).value.trim(), tid = $("ac-t").value, days = +$("ac-days").value;
-  const picked = (id, other) => [...[...$(id).querySelectorAll("input:checked")].map(c => c.value), v(other)].filter(Boolean);
+  const picked = (id, other) => [...[...$(id).querySelectorAll("input:checked")].filter(c => !c.closest(".parts")).map(c => {
+    const parts = AC_PARTS[c.value] ? [...c.closest("div").querySelectorAll(".parts input:checked")].map(x => x.value) : [];
+    return c.value + (parts.length ? " (" + parts.join(" - ") + ")" : "");
+  }), v(other)].filter(Boolean);
   const details = { topics: picked("ac-topics", "ac-topic-o"), evidence: picked("ac-ev", "ac-ev-o"), period: v("ac-period"), duration: v("ac-dur"), repeat: v("ac-rep") };
   if (acKind === "exam") Object.assign(details, { task: v("ac-task"), exam_type: v("ac-etype"), subject: v("ac-subj"), committee: v("ac-comm") });
   if (!tid) return showMsg(m, "اختاري الموظفة.", false);
   if (!v("ac-date") || v("ac-date") > todayISO) return showMsg(m, "اختاري تاريخ الواقعة، ولا يكون بعد اليوم.", false);
   if (!details.topics.length) return showMsg(m, "اختاري موضوع المساءلة.", false);
+  if ([...document.querySelectorAll("#ac-topics .parts:not([hidden])")].some(b => !b.querySelector("input:checked"))) return showMsg(m, "حددي ما لم يُتأكد من تظليله.", false);
   if (v("ac-obs").length < 5) return showMsg(m, "اكتبي ما لوحظ.", false);
   if (!(Number.isInteger(days) && days >= 1 && days <= 30)) return showMsg(m, "حددي مدة الرد من 1 إلى 30 يوم عمل.", false);
   $("ac-go").disabled = true;
